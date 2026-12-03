@@ -9,6 +9,7 @@ from .routers.message_router import router as message_router
 from .routers.meta_router import router as meta_router
 from .routers.onboarding_router import router as onboarding_router
 from .routers.pal_router import router as pal_router
+from .routers.phone_demo_router import router as phone_demo_router
 from .routers.post_router import router as post_router
 from .routers.user_router import router as user_router
 
@@ -44,3 +45,4 @@ app.include_router(forum_router)
 app.include_router(post_router)
 app.include_router(pal_router)
 app.include_router(message_router)
+app.include_router(phone_demo_router)

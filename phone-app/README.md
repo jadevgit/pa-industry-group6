@@ -24,6 +24,9 @@ Forums and direct messages are shared with the Nearby website through its real b
 Code: `src/services/live.js`, `src/Components/WebPals.jsx`, `src/Views/WebChat.jsx`.
 
 ## Online
+Phones share Ada Group Chat, pen pals, letters, reports etc. through `/api/phone-demo/db` on the website's
+backend (one small JSON document in MongoDB), the same way phones on the laptop's Wi-Fi share the dev server's copy.
+
 Deployed with the website as a third Vercel service (see `vercel.json`):
 `https://soulspace-ada.vercel.app/phone` is the phone app, `/` the website and `/api` the shared backend.
 Computers that open `/phone` are sent to the website, unless you add `?view=phone`. Build: `npm run build:vercel`.
