@@ -1,5 +1,9 @@
 import Avatar, {
   AVATAR_OPTIONS,
+  BACKGROUNDS,
+  HAIR_COLORS,
+  OUTFIT_COLORS,
+  SKIN_TONES,
   decodeAvatarConfig,
   encodeAvatarConfig,
 } from "./Avatar";
@@ -22,10 +26,76 @@ const LABELS = {
   background: "Backdrop",
 };
 
+// Traits shown as colour swatches instead of mini avatar previews.
+const SWATCH_KEYS = new Set(["skin", "hairColor", "outfitColor", "background"]);
+
+const SWATCH_COLOR = {
+  skin: (value) => (SKIN_TONES[value] || SKIN_TONES.warm).base,
+  hairColor: (value) => (HAIR_COLORS[value] || HAIR_COLORS.black).base,
+  outfitColor: (value) => (OUTFIT_COLORS[value] || OUTFIT_COLORS.navy).base,
+  background: (value) => {
+    const bg = BACKGROUNDS[value] || BACKGROUNDS.blue;
+    return `linear-gradient(180deg, ${bg.top}, ${bg.bottom})`;
+  },
+};
+
+// Traits grouped into scannable sections; every key in AVATAR_OPTIONS appears exactly once.
+const GROUPS = [
+  { title: "Face", keys: ["skin", "faceShape", "brows", "eyes", "nose", "mouth"] },
+  { title: "Hair", keys: ["hair", "hairColor"] },
+  { title: "Clothing & extras", keys: ["outfit", "outfitColor", "accessory"] },
+  { title: "Vibe", keys: ["pose", "background"] },
+];
+
 const humanise = (value) =>
   value
     .replace(/-/g, " ")
     .replace(/\b\w/g, (char) => char.toUpperCase());
+
+// One trait rendered as a native-radio group of visual chips (no dropdown).
+const TraitGroup = ({ traitKey, label, options, value, onChange, traits }) => {
+  const swatch = SWATCH_KEYS.has(traitKey);
+  return (
+    <fieldset className="avatar-trait" role="radiogroup" aria-label={label}>
+      <legend>{label}</legend>
+      <div className={`avatar-chips${swatch ? " avatar-chips--swatch" : " avatar-chips--thumb"}`}>
+        {options.map((option) => {
+          const active = value === option;
+          const id = `avatar-${traitKey}-${option}`;
+          return (
+            <label key={option} className={`avatar-chip${active ? " is-active" : ""}`} htmlFor={id}>
+              <input
+                type="radio"
+                id={id}
+                name={`avatar-${traitKey}`}
+                value={option}
+                checked={active}
+                onChange={() => onChange(option)}
+              />
+              {swatch ? (
+                <span
+                  className="avatar-swatch"
+                  style={{ background: SWATCH_COLOR[traitKey](option) }}
+                  aria-hidden="true"
+                />
+              ) : (
+                <span className="avatar-thumb" aria-hidden="true">
+                  <Avatar
+                    config={encodeAvatarConfig({ ...traits, [traitKey]: option })}
+                    size={44}
+                    pose={traitKey === "pose" ? undefined : "portrait"}
+                    label=""
+                  />
+                </span>
+              )}
+              <span className="avatar-chip-label">{humanise(option)}</span>
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+};
 
 const AvatarBuilder = ({ value, onChange }) => {
   const traits = decodeAvatarConfig(value);
@@ -53,37 +123,25 @@ const AvatarBuilder = ({ value, onChange }) => {
           <Button variant="secondary" onClick={shuffle}>
             <Icon name="shuffle" size={16} /> Shuffle
           </Button>
-          <div className="avatar-pose-strip" role="group" aria-label="Try poses">
-            {AVATAR_OPTIONS.pose.map((p) => (
-              <button
-                key={p}
-                type="button"
-                className={`avatar-pose-btn${traits.pose === p ? " is-active" : ""}`}
-                onClick={() => update("pose", p)}
-              >
-                {humanise(p)}
-              </button>
-            ))}
-          </div>
         </div>
       </div>
 
-      <div className="avatar-controls">
-        {Object.entries(AVATAR_OPTIONS).map(([key, options]) => (
-          <label key={key} htmlFor={`avatar-${key}`}>
-            {LABELS[key]}
-            <select
-              id={`avatar-${key}`}
-              value={traits[key]}
-              onChange={(event) => update(key, event.target.value)}
-            >
-              {options.map((option) => (
-                <option key={option} value={option}>
-                  {humanise(option)}
-                </option>
-              ))}
-            </select>
-          </label>
+      <div className="avatar-groups">
+        {GROUPS.map((group) => (
+          <section className="avatar-group" key={group.title}>
+            <h3 className="avatar-group-title">{group.title}</h3>
+            {group.keys.map((key) => (
+              <TraitGroup
+                key={key}
+                traitKey={key}
+                label={LABELS[key]}
+                options={AVATAR_OPTIONS[key]}
+                value={traits[key]}
+                onChange={(next) => update(key, next)}
+                traits={traits}
+              />
+            ))}
+          </section>
         ))}
       </div>
     </fieldset>
