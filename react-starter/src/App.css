@@ -1,4 +1,4 @@
-/* Nearby — Quiet tool layout and component styles */
+/* Soul Space — Quiet tool layout and component styles */
 
 .app-shell {
   min-height: 100vh;
@@ -1041,7 +1041,7 @@ legend {
   margin-top: var(--space-1);
 }
 
-/* Nearby */
+/* Soul Space */
 .nearby-map-section {
   display: grid;
   gap: var(--space-4);

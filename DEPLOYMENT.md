@@ -1,6 +1,6 @@
-# Deploying **Nearby** to Vercel with MongoDB Atlas
+# Deploying **Soul Space** to Vercel with MongoDB Atlas
 
-“Nearby” is a simple loneliness app for **youth + elderly**: rough-local people, forums, and pen/email pals. Demo only.
+“Soul Space” is a simple loneliness app for **youth + elderly**: rough-local people, forums, and pen/email pals. Demo only.
 
 One Vercel project using Services:
 

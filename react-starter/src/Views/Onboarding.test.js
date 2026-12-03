@@ -95,7 +95,7 @@ test("back keeps the validated area the user entered", async () => {
   expect(screen.getByLabelText(/area \/ town \/ postcode/i)).toHaveValue("London, SE1, United Kingdom");
 });
 
-test("step 4 stays open; only an explicit Join Nearby submits", async () => {
+test("step 4 stays open; only an explicit Join Soul Space submits", async () => {
   searchPlaces.mockResolvedValue([
     {
       id: "1",
@@ -128,7 +128,7 @@ test("step 4 stays open; only an explicit Join Nearby submits", async () => {
   fireEvent.click(screen.getByRole("button", { name: /next/i }));
   expect(screen.getByRole("heading", { name: /how would you like to connect/i })).toBeInTheDocument();
 
-  const join = screen.getByRole("button", { name: /join nearby/i });
+  const join = screen.getByRole("button", { name: /join soul space/i });
   expect(join).toHaveAttribute("type", "button");
   expect(api.post).not.toHaveBeenCalled();
 

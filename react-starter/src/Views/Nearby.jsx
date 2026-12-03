@@ -110,7 +110,7 @@ const Nearby = () => {
 
   return (
     <section className="view">
-      <PageHeader eyebrow="Around you" title="Nearby">
+      <PageHeader eyebrow="Around you" title="Soul Space">
         People near your area.
       </PageHeader>
 

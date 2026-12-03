@@ -1,1 +1,1 @@
-"""Pydantic models for the Nearby app."""
+"""Pydantic models for the Soul Space app."""

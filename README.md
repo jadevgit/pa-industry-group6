@@ -28,7 +28,7 @@ Vercel with a free MongoDB Atlas database.
 
 ## Demo Scope & Safety Limitations
 
-Nearby is a prototype/demo application built for the hackathon workshop:
+Soul Space is a prototype/demo application built for the hackathon workshop:
 
 - No production safeguarding, age verification, email verification, or automated moderation is implemented yet.
 - Location coordinates (when optionally shared during onboarding) are coarsened on the server to an approximate grid cell (`1km` or `5km`) before saving; exact coordinates are not persisted.

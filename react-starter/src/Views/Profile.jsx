@@ -253,7 +253,7 @@ const Profile = () => {
               checked={hidden}
               onChange={(event) => setHidden(event.target.checked)}
             />
-            Hide me from Nearby
+            Hide me from Soul Space
           </label>
         </section>
 

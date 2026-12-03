@@ -100,7 +100,7 @@ const Auth = () => {
     <section className="auth-layout" aria-labelledby="auth-title">
       <div className="auth-panel">
         <header className="auth-header">
-          <h1 id="auth-title">{isRegister ? "Create your Nearby account" : "Sign in to Nearby"}</h1>
+          <h1 id="auth-title">{isRegister ? "Create your Soul Space account" : "Sign in to Soul Space"}</h1>
           <p className="lede">
             {isRegister
               ? "Choose a username, display name, and password."
@@ -186,7 +186,7 @@ const Auth = () => {
           </form>
 
           <div className="auth-switch">
-            <span>{isRegister ? "Already have an account?" : "New to Nearby?"}</span>
+            <span>{isRegister ? "Already have an account?" : "New to Soul Space?"}</span>
             <Button variant="ghost" onClick={switchMode}>
               {isRegister ? "Log in" : "Create account"}
             </Button>

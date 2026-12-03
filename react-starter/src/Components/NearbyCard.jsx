@@ -23,7 +23,7 @@ const NearbyCard = ({
   sending = false,
   onConnect,
 }) => {
-  const name = user.displayName || user.username || "Nearby member";
+  const name = user.displayName || user.username || "Soul Space member";
   const area = user.area?.label || user.geo?.label || "Area not shared";
   const needs = (user.needs || []).slice(0, 4);
   const interests = (user.interests || []).slice(0, 5);

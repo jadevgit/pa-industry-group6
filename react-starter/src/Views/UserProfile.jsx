@@ -128,14 +128,14 @@ const UserProfile = () => {
         </EmptyState>
         <p className="user-profile-back">
           <Link to="/nearby">
-            <Icon name="arrowLeft" size={14} /> Back to Nearby
+            <Icon name="arrowLeft" size={14} /> Back to Soul Space
           </Link>
         </p>
       </section>
     );
   }
 
-  const name = person.displayName || person.username || "Nearby member";
+  const name = person.displayName || person.username || "Soul Space member";
   const areaParts = [person.area?.label, person.area?.city, person.area?.region, person.area?.country]
     .map((p) => String(p || "").trim())
     .filter(Boolean);
@@ -150,7 +150,7 @@ const UserProfile = () => {
     <section className="view profile user-profile">
       <nav className="breadcrumb" aria-label="Breadcrumb">
         <Link to="/nearby">
-          <Icon name="arrowLeft" size={14} /> Back to Nearby
+          <Icon name="arrowLeft" size={14} /> Back to Soul Space
         </Link>
       </nav>
 

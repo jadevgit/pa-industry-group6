@@ -15,7 +15,7 @@ from .routers.user_router import router as user_router
 # Single Vercel Services project. The /api prefix lets Vercel route API requests
 # to this service while keeping all other paths on the React frontend.
 app = FastAPI(
-    title="Nearby",
+    title="Soul Space",
     description="Simple loneliness app for youth + elderly. Rough local people, forums, pen/email pals.",
     docs_url="/api/docs",
     redoc_url="/api/redoc",

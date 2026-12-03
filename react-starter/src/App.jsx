@@ -17,15 +17,15 @@ function Header({ user }) {
   return (
     <header className="app-header">
       <div className="header-inner">
-        <Link to="/" className="brand" aria-label="Nearby home">
+        <Link to="/" className="brand" aria-label="Soul Space home">
           <BrandMark />
-          <span className="brand-name">Nearby</span>
+          <span className="brand-name">Soul Space</span>
         </Link>
 
         {user ? (
           <>
             <nav className="main-nav" aria-label="Main">
-              <NavLink to="/nearby">Nearby</NavLink>
+              <NavLink to="/nearby">Soul Space</NavLink>
               <NavLink to="/forums">Forums</NavLink>
               <NavLink to="/pals">Pals</NavLink>
               <NavLink to="/profile">Profile</NavLink>
@@ -110,7 +110,7 @@ function Shell() {
       </main>
 
       <footer className="app-footer">
-        <p>Nearby</p>
+        <p>Soul Space</p>
       </footer>
     </div>
   );

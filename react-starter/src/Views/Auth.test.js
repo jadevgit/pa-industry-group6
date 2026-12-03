@@ -30,6 +30,17 @@ test("short password is rejected client-side, not as 'username taken'", () => {
   expect(mockRegister).not.toHaveBeenCalled();
 });
 
+test("uses Soul Space branding on the auth screen", () => {
+  render(<Auth />);
+
+  expect(screen.getByRole("heading", { name: /sign in to soul space/i })).toBeInTheDocument();
+  expect(screen.getByText(/new to soul space/i)).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: /create account/i }));
+
+  expect(screen.getByRole("heading", { name: /create your soul space account/i })).toBeInTheDocument();
+});
+
 test("server 422 is not shown as 'username taken'", async () => {
   mockRegister.mockRejectedValue({ response: { status: 422, data: { detail: "Password must be at least 8" } } });
   render(<Auth />);

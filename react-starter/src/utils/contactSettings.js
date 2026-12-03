@@ -5,7 +5,7 @@ export const CONTACT_CHOICES = [
   {
     value: "pal_requests",
     label: "Pal requests",
-    hint: "People can ask to connect with you from Nearby or your profile.",
+    hint: "People can ask to connect with you from Soul Space or your profile.",
     icon: "users",
   },
   {

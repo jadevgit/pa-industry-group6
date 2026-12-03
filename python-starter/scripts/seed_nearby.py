@@ -1,4 +1,4 @@
-"""Seed a small, safe set of demo data for the Nearby app.
+"""Seed a small, safe set of demo data for the Soul Space app.
 
 Run from the repo root (with MONGODB_URI / DB_NAME set, or python-starter/.env):
 

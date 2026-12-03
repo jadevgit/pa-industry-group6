@@ -10,7 +10,7 @@ const KIND_LABELS = {
   email_pal: "Email pal",
 };
 
-const nameOf = (person) => person?.displayName || person?.username || "Nearby member";
+const nameOf = (person) => person?.displayName || person?.username || "Soul Space member";
 
 const PalCard = ({ person, kind, pose, children }) => {
   const name = nameOf(person);

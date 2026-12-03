@@ -740,7 +740,7 @@ const Onboarding = () => {
                     <dt>Visibility</dt>
                     <dd>
                       {precision === "hidden"
-                        ? "Hidden from Nearby"
+                        ? "Hidden from Soul Space"
                         : `About ${precision === "1km" ? "1 km" : "5 km"}`}
                     </dd>
                     <dt>Looking for</dt>
@@ -791,7 +791,7 @@ const Onboarding = () => {
               </Button>
             ) : (
               <Button key="finish" type="button" onClick={finish} disabled={saving}>
-                {saving ? "Joining…" : "Join Nearby"}
+                {saving ? "Joining…" : "Join Soul Space"}
               </Button>
             )}
           </div>

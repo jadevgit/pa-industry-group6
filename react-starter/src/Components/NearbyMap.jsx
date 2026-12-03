@@ -270,7 +270,7 @@ const NearbyMap = ({
       bounds.extend(lngLat);
       count += 1;
 
-      const name = u.displayName || u.username || "Nearby member";
+      const name = u.displayName || u.username || "Soul Space member";
       const area = u.area?.label || u.geo?.label || "Approximate area";
 
       const el = document.createElement("button");
@@ -345,7 +345,7 @@ const NearbyMap = ({
   };
 
   const hoveredUser = hovered?.user;
-  const hoveredName = hoveredUser?.displayName || hoveredUser?.username || "Nearby member";
+  const hoveredName = hoveredUser?.displayName || hoveredUser?.username || "Soul Space member";
   const hoveredArea = hoveredUser?.area?.label || hoveredUser?.geo?.label || "Area not shared";
   const hoveredTags = [
     ...(hoveredUser?.needs || []).slice(0, 2).map((n) => humanise(n)),
