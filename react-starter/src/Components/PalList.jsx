@@ -46,7 +46,6 @@ const PalList = ({
   people,
   contacts,
   threads = {},
-  activeChatId = "",
   onSelectChat,
   currentUserId,
   onRespond,
@@ -135,7 +134,6 @@ const PalList = ({
               const contact = contacts[id];
               const thread = threads[personId];
               const shared = contact && (contact.email || contact.postal);
-              const isSelected = activeChatId === personId;
               return (
                 <PalCard key={id} person={person} kind={pal.kind}>
                   {thread?.lastMessage?.body ? (
@@ -147,11 +145,8 @@ const PalList = ({
                   )}
                   {onSelectChat && person && (
                     <div className="pal-actions">
-                      <Button
-                        variant={isSelected ? "primary" : "secondary"}
-                        onClick={() => onSelectChat(personId)}
-                      >
-                        {isSelected ? "Messaging" : "Message"}
+                      <Button variant="secondary" onClick={() => onSelectChat(personId)}>
+                        Message
                       </Button>
                     </div>
                   )}

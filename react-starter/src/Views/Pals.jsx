@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
 import ContactCard from "../Components/ContactCard";
-import DirectMessagePanel from "../Components/DirectMessagePanel";
 import Loading from "../Components/Loading";
 import PageHeader from "../Components/PageHeader";
 import PalList from "../Components/PalList";
@@ -13,13 +12,13 @@ const requestPeer = (request, me) => (request.fromUser === me ? request.toUser :
 
 const Pals = () => {
   const { user } = useAuth();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [requests, setRequests] = useState([]);
   const [pals, setPals] = useState([]);
   const [people, setPeople] = useState({});
   const [contacts, setContacts] = useState({});
   const [threads, setThreads] = useState({});
-  const [activeChatId, setActiveChatId] = useState(() => searchParams.get("chat") || "");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState("");
@@ -63,14 +62,6 @@ const Pals = () => {
       );
       const peopleMap = Object.fromEntries(entries);
       setPeople(peopleMap);
-
-      setActiveChatId((current) => {
-        if (current && palRes.data.some((p) => otherId(p, user?.id) === current)) {
-          return current;
-        }
-        const firstPal = palRes.data[0];
-        return firstPal ? otherId(firstPal, user?.id) : "";
-      });
     } catch {
       setError("Couldn't load pals.");
     } finally {
@@ -79,11 +70,6 @@ const Pals = () => {
   }, [user?.id]);
 
   useEffect(() => { load(); }, [load]);
-
-  useEffect(() => {
-    const requested = searchParams.get("chat");
-    if (requested) setActiveChatId(requested);
-  }, [searchParams]);
 
   useEffect(() => {
     let cancelled = false;
@@ -117,10 +103,10 @@ const Pals = () => {
     setError("");
     try {
       await api.patch(`/pals/requests/${id}`, { status });
-      if (status === "accepted" && request.fromUser) {
-        setActiveChatId(request.fromUser);
-      }
       await load();
+      if (status === "accepted" && request.fromUser) {
+        navigate(`/messages/${encodeURIComponent(request.fromUser)}`);
+      }
     } catch {
       setError("Couldn't respond to that request.");
     } finally {
@@ -129,19 +115,18 @@ const Pals = () => {
   };
 
   const selectChat = (personId) => {
-    setActiveChatId(personId);
-    setSearchParams(personId ? { chat: personId } : {});
+    navigate(`/messages/${encodeURIComponent(personId)}`);
   };
 
   const sharedContacts = pals
     .map((pal) => ({ pal, contact: contacts[pal.id || pal._id] }))
     .filter(({ contact }) => contact && (contact.email || contact.postal));
 
-  const activePeer = activeChatId ? people[activeChatId] : null;
-  const activeThread = activeChatId ? threads[activeChatId] : null;
-  const canMessagePeer =
-    activeThread?.canMessage ??
-    ((user?.contact?.allowDm ?? true) && (activePeer?.contact?.allowDm ?? true));
+  // Legacy deep links (/pals?chat=<id>) now open the dedicated DM page.
+  const chatParam = searchParams.get("chat");
+  if (chatParam) {
+    return <Navigate to={`/messages/${encodeURIComponent(chatParam)}`} replace />;
+  }
 
   return (
     <section className="view">
@@ -165,34 +150,11 @@ const Pals = () => {
             people={people}
             contacts={contacts}
             threads={threads}
-            activeChatId={activeChatId}
             onSelectChat={selectChat}
             currentUserId={user?.id}
             onRespond={respond}
             busyId={busyId}
           />
-
-          {activePeer && (
-            <DirectMessagePanel
-              peer={activePeer}
-              currentUser={user}
-              canMessage={canMessagePeer}
-              onMessageSent={(msg) => {
-                setThreads((prev) => ({
-                  ...prev,
-                  [activePeer.id]: {
-                    ...(prev[activePeer.id] || {
-                      palId: "",
-                      otherUserId: activePeer.id,
-                      kind: "direct_message",
-                      canMessage: canMessagePeer,
-                    }),
-                    lastMessage: msg,
-                  },
-                }));
-              }}
-            />
-          )}
 
           {sharedContacts.length > 0 && (
             <section className="contacts-section">

@@ -34,7 +34,7 @@ test("shows a real DM link for an accepted pal when both people allow DMs", () =
   render(<ContactActions user={PAL} currentUser={CURRENT_USER} isPal />);
 
   const link = screen.getByRole("link", { name: /direct message maya/i });
-  expect(link).toHaveAttribute("href", "/pals?chat=pal-1");
+  expect(link).toHaveAttribute("href", "/messages/pal-1");
   expect(link).toHaveTextContent("Message");
 });
 

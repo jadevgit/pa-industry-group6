@@ -23,7 +23,7 @@ const ContactActions = ({
   if (canDm) {
     return (
       <Link
-        to={`/pals?chat=${encodeURIComponent(user.id)}`}
+        to={`/messages/${encodeURIComponent(user.id)}`}
         className={`button button--primary${sizeClass}`}
         aria-label={`Direct message ${name}`}
       >

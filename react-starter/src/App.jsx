@@ -6,6 +6,7 @@ import Nearby from "./Views/Nearby";
 import Forums from "./Views/Forums";
 import ForumDetail from "./Views/ForumDetail";
 import Pals from "./Views/Pals";
+import Messages from "./Views/Messages";
 import Profile from "./Views/Profile";
 import UserProfile from "./Views/UserProfile";
 import NotFound from "./Views/NotFound";
@@ -28,6 +29,7 @@ function Header({ user }) {
               <NavLink to="/nearby">Soul Space</NavLink>
               <NavLink to="/forums">Forums</NavLink>
               <NavLink to="/pals">Pals</NavLink>
+              <NavLink to="/messages">Messages</NavLink>
               <NavLink to="/profile">Profile</NavLink>
             </nav>
             <NavLink
@@ -103,6 +105,8 @@ function Shell() {
           <Route path="/forums" element={<RequireAuth user={user}><Forums /></RequireAuth>} />
           <Route path="/forums/:id" element={<RequireAuth user={user}><ForumDetail /></RequireAuth>} />
           <Route path="/pals" element={<RequireAuth user={user}><Pals /></RequireAuth>} />
+          <Route path="/messages" element={<RequireAuth user={user}><Messages /></RequireAuth>} />
+          <Route path="/messages/:peerId" element={<RequireAuth user={user}><Messages /></RequireAuth>} />
           <Route path="/profile" element={<RequireAuth user={user}><Profile /></RequireAuth>} />
           <Route path="/users/:id" element={<RequireAuth user={user}><UserProfile /></RequireAuth>} />
           <Route path="*" element={<NotFound />} />

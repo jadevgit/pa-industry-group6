@@ -122,7 +122,7 @@ test("shows Message link when already connected as pals", async () => {
   render(<UserProfile />);
 
   const messageLink = await screen.findByRole("link", { name: /direct message maya/i });
-  expect(messageLink).toHaveAttribute("href", "/pals?chat=demo-youth.maya");
+  expect(messageLink).toHaveAttribute("href", "/messages/demo-youth.maya");
 });
 
 test("expanded profile hides Message when the peer has DMs turned off", async () => {

@@ -201,7 +201,7 @@ test("map hover shows a DM link for an accepted pal instead of a pal request", (
 
   expect(within(dialog).getByRole("link", { name: /direct message leo/i })).toHaveAttribute(
     "href",
-    "/pals?chat=user-2"
+    "/messages/user-2"
   );
   expect(within(dialog).queryByRole("button", { name: /connect with leo/i })).not.toBeInTheDocument();
   expect(onConnect).not.toHaveBeenCalled();
