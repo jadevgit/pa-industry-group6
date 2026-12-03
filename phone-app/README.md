@@ -25,7 +25,7 @@ Code: `src/services/live.js`, `src/Components/WebPals.jsx`, `src/Views/WebChat.j
 
 ## Online
 Deployed with the website as a third Vercel service (see `vercel.json`):
-`https://nearby-ada.vercel.app/phone` is the phone app, `/` the website and `/api` the shared backend.
+`https://soulspace-ada.vercel.app/phone` is the phone app, `/` the website and `/api` the shared backend.
 Computers that open `/phone` are sent to the website, unless you add `?view=phone`. Build: `npm run build:vercel`.
 
 ## Try it
