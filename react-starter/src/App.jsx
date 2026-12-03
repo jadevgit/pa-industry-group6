@@ -49,6 +49,23 @@ function Header({ user }) {
   );
 }
 
+// An authenticated user hasn't finished onboarding until they've set an area.
+export function isOnboarded(user) {
+  return Boolean(user?.area?.label);
+}
+
+function homeFor(user) {
+  if (!user) return "/auth";
+  return isOnboarded(user) ? "/nearby" : "/onboarding";
+}
+
+// Guard authenticated app routes behind onboarding completion.
+function RequireAuth({ user, children }) {
+  if (!user) return <Navigate to="/auth" replace />;
+  if (!isOnboarded(user)) return <Navigate to="/onboarding" replace />;
+  return children;
+}
+
 function Shell() {
   const { user, loading } = useAuth();
 
@@ -68,15 +85,26 @@ function Shell() {
 
       <main id="main" className="app-main">
         <Routes>
-          <Route path="/" element={<Navigate to={user ? (user.area?.label ? "/nearby" : "/onboarding") : "/auth"} replace />} />
-          <Route path="/auth" element={user ? <Navigate to={user.area?.label ? "/nearby" : "/onboarding"} replace /> : <Auth />} />
-          <Route path="/onboarding" element={user ? <Onboarding /> : <Navigate to="/auth" replace />} />
-          <Route path="/nearby" element={user ? <Nearby /> : <Navigate to="/auth" replace />} />
-          <Route path="/forums" element={user ? <Forums /> : <Navigate to="/auth" replace />} />
-          <Route path="/forums/:id" element={user ? <ForumDetail /> : <Navigate to="/auth" replace />} />
-          <Route path="/pals" element={user ? <Pals /> : <Navigate to="/auth" replace />} />
-          <Route path="/profile" element={user ? <Profile /> : <Navigate to="/auth" replace />} />
-          <Route path="/users/:id" element={user ? <UserProfile /> : <Navigate to="/auth" replace />} />
+          <Route path="/" element={<Navigate to={homeFor(user)} replace />} />
+          <Route path="/auth" element={user ? <Navigate to={homeFor(user)} replace /> : <Auth />} />
+          <Route
+            path="/onboarding"
+            element={
+              !user ? (
+                <Navigate to="/auth" replace />
+              ) : isOnboarded(user) ? (
+                <Navigate to="/nearby" replace />
+              ) : (
+                <Onboarding />
+              )
+            }
+          />
+          <Route path="/nearby" element={<RequireAuth user={user}><Nearby /></RequireAuth>} />
+          <Route path="/forums" element={<RequireAuth user={user}><Forums /></RequireAuth>} />
+          <Route path="/forums/:id" element={<RequireAuth user={user}><ForumDetail /></RequireAuth>} />
+          <Route path="/pals" element={<RequireAuth user={user}><Pals /></RequireAuth>} />
+          <Route path="/profile" element={<RequireAuth user={user}><Profile /></RequireAuth>} />
+          <Route path="/users/:id" element={<RequireAuth user={user}><UserProfile /></RequireAuth>} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>

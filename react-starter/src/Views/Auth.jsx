@@ -62,8 +62,9 @@ const Auth = () => {
     setSaving(true);
     try {
       if (mode === "login") {
-        await login({ username, password });
-        navigate("/nearby");
+        const data = await login({ username, password });
+        // Onboarding completeness decides where a member lands.
+        navigate(data?.user?.area?.label ? "/nearby" : "/onboarding", { replace: true });
       } else {
         await register({
           username,
@@ -71,7 +72,7 @@ const Auth = () => {
           email: email || undefined,
           password,
         });
-        navigate("/onboarding");
+        navigate("/onboarding", { replace: true });
       }
     } catch (err) {
       const status = err?.response?.status;

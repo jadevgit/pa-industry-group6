@@ -4,7 +4,10 @@ import api from "../services/api";
 import { searchPlaces } from "../services/photon";
 
 // Jest 26 (react-scripts 5) can't resolve react-router-dom/axios ESM in tests.
-jest.mock("react-router-dom", () => ({ useNavigate: () => () => {} }), { virtual: true });
+jest.mock("react-router-dom", () => ({
+  useNavigate: () => () => {},
+  useLocation: () => ({ state: null }),
+}), { virtual: true });
 jest.mock("../services/api", () => ({
   __esModule: true,
   default: {
@@ -90,4 +93,45 @@ test("back keeps the validated area the user entered", async () => {
   fireEvent.click(screen.getByRole("button", { name: /back/i }));
 
   expect(screen.getByLabelText(/area \/ town \/ postcode/i)).toHaveValue("London, SE1, United Kingdom");
+});
+
+test("step 4 stays open; only an explicit Join Nearby submits", async () => {
+  searchPlaces.mockResolvedValue([
+    {
+      id: "1",
+      primary: "London",
+      secondary: "England, United Kingdom",
+      label: "London, England, United Kingdom",
+      city: "London",
+      region: "England",
+      country: "United Kingdom",
+      lat: 51.5,
+      lon: -0.12,
+    },
+  ]);
+
+  render(<Onboarding />);
+
+  fireEvent.click(screen.getByRole("button", { name: /continue/i }));
+  fireEvent.change(screen.getByLabelText(/area \/ town \/ postcode/i), {
+    target: { value: "London" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: /next/i }));
+
+  await waitFor(() => {
+    expect(screen.getByRole("heading", { name: /what would help right now/i })).toBeInTheDocument();
+  });
+
+  fireEvent.click(screen.getByRole("button", { name: /next/i }));
+  expect(screen.getByRole("heading", { name: /pick a face/i })).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole("button", { name: /next/i }));
+  expect(screen.getByRole("heading", { name: /how would you like to connect/i })).toBeInTheDocument();
+
+  const join = screen.getByRole("button", { name: /join nearby/i });
+  expect(join).toHaveAttribute("type", "button");
+  expect(api.post).not.toHaveBeenCalled();
+
+  fireEvent.click(join);
+  await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
 });

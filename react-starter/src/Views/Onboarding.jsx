@@ -56,6 +56,23 @@ const NEED_CHOICES = [
 
 const DRAFT_KEY = "nearby.onboarding.draft";
 
+// Timeouts so location detection can never leave the button stuck.
+const GEOLOCATION_TIMEOUT_MS = 12000;
+const REVERSE_TIMEOUT_MS = 6000;
+const IP_LOOKUP_TIMEOUT_MS = 6000;
+
+async function fetchIpLocation() {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), IP_LOOKUP_TIMEOUT_MS);
+  try {
+    const res = await fetch("https://get.geojs.io/v1/ip/geo.json", { signal: controller.signal });
+    if (!res.ok) return null;
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 const splitList = (value) =>
   String(value || "")
     .split(",")
@@ -69,6 +86,7 @@ const Onboarding = () => {
   const { user, setUser } = useAuth();
   const headingRef = useRef(null);
   const hydrated = useRef(false);
+  const savingRef = useRef(false);
 
   const [started, setStarted] = useState(false);
   const [step, setStep] = useState(0);
@@ -183,8 +201,21 @@ const Onboarding = () => {
   const applyCoordinates = async (lat, lon) => {
     // Sent to the server for coarsening. Not stored exactly. Cleared after submit.
     setPrecise({ lat, lon });
+    const fallbackLabel = `Near ${lat.toFixed(2)}, ${lon.toFixed(2)}`;
+    // Give the user a usable coarse area immediately; refine if reverse geocoding succeeds.
+    setArea((current) => ({ ...current, label: current.label.trim() || fallbackLabel }));
+    setLocationValidated(true);
+    setFieldError("");
+
     try {
-      const place = await reversePlace(lat, lon);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), REVERSE_TIMEOUT_MS);
+      let place = null;
+      try {
+        place = await reversePlace(lat, lon, { signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
       if (place) {
         setArea({
           label: place.label,
@@ -192,19 +223,10 @@ const Onboarding = () => {
           region: place.region,
           country: place.country,
         });
-        setLocationValidated(true);
-        setFieldError("");
-        return;
       }
     } catch {
-      /* fall through to coordinate-based area label */
+      /* keep the immediate coarse label; the user can still edit or search */
     }
-    setArea((current) => ({
-      ...current,
-      label: current.label.trim() || `Near ${lat.toFixed(2)}, ${lon.toFixed(2)}`,
-    }));
-    setLocationValidated(true);
-    setFieldError("");
   };
 
   const useMyLocation = () => {
@@ -214,30 +236,48 @@ const Onboarding = () => {
       setError("Location isn't available in this browser. Search your area above instead.");
       return;
     }
+    if (window.isSecureContext === false) {
+      setError("Location needs a secure connection (HTTPS or localhost). Search and pick your area above instead.");
+      return;
+    }
 
     setLocating(true);
+    let settled = false;
+    const finishLocating = () => {
+      if (settled) return;
+      settled = true;
+      setLocating(false);
+    };
+    // Belt-and-braces: never leave the button stuck if a browser never calls back.
+    const watchdog = setTimeout(() => {
+      if (settled) return;
+      finishLocating();
+      setError("Couldn't detect your location. Search and pick your area above instead.");
+    }, GEOLOCATION_TIMEOUT_MS + 2000);
+
     navigator.geolocation.getCurrentPosition(
       async (position) => {
+        clearTimeout(watchdog);
         try {
           await applyCoordinates(position.coords.latitude, position.coords.longitude);
         } finally {
-          setLocating(false);
+          finishLocating();
         }
       },
       async (geoError) => {
+        clearTimeout(watchdog);
         // Permission explicitly denied -> respect refusal and prompt manual search.
         if (geoError?.code === 1) {
-          setLocating(false);
+          finishLocating();
           setError("Location permission was denied. Search and pick your area above instead.");
           return;
         }
-        // On desktop browsers without OS geolocation provider (code 2/3), fall back to coarse IP city lookup.
+        // No OS geolocation provider (code 2/3) -> fall back to a coarse IP city lookup.
         try {
-          const res = await fetch("https://get.geojs.io/v1/ip/geo.json");
-          if (res.ok) {
-            const data = await res.json();
-            const lat = Number(data?.latitude);
-            const lon = Number(data?.longitude);
+          const data = await fetchIpLocation();
+          if (data) {
+            const lat = Number(data.latitude);
+            const lon = Number(data.longitude);
             if (Number.isFinite(lat) && Number.isFinite(lon)) {
               const labelParts = [data.city, data.region, data.country].filter(Boolean);
               if (labelParts.length > 0) {
@@ -250,21 +290,21 @@ const Onboarding = () => {
                 setPrecise({ lat, lon });
                 setLocationValidated(true);
                 setFieldError("");
-                setLocating(false);
+                finishLocating();
                 return;
               }
               await applyCoordinates(lat, lon);
-              setLocating(false);
+              finishLocating();
               return;
             }
           }
         } catch {
           /* ignore IP fallback failure */
         }
-        setLocating(false);
+        finishLocating();
         setError("Couldn't detect your location. Search and pick your area above instead.");
       },
-      { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 }
+      { enableHighAccuracy: false, timeout: GEOLOCATION_TIMEOUT_MS, maximumAge: 300000 }
     );
   };
 
@@ -322,14 +362,10 @@ const Onboarding = () => {
     else setStep((current) => current - 1);
   };
 
-  const submit = async (event) => {
-    event.preventDefault();
-
-    // Pressing Enter mid-flow advances rather than submitting early.
-    if (step < STEPS.length - 1) {
-      await next();
-      return;
-    }
+  // The final action is an explicit button, not a form submit (avoids the
+  // type="button" -> type="submit" swap on a reused DOM node skipping step 4).
+  const finish = async () => {
+    if (savingRef.current) return;
     const validated = await validateArea();
     if (!validated) {
       setStarted(true);
@@ -337,6 +373,7 @@ const Onboarding = () => {
       return;
     }
 
+    savingRef.current = true;
     setSaving(true);
     setError("");
     const effectiveHidden = precision === "hidden";
@@ -380,8 +417,20 @@ const Onboarding = () => {
     } catch {
       setError("Couldn't save your answers. Please check your connection and try again.");
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
+  };
+
+  const submit = async (event) => {
+    event.preventDefault();
+
+    // Pressing Enter mid-flow advances rather than submitting early.
+    if (step < STEPS.length - 1) {
+      await next();
+      return;
+    }
+    await finish();
   };
 
   if (!started) {
@@ -733,7 +782,7 @@ const Onboarding = () => {
               <Icon name="arrowLeft" size={16} /> Back
             </Button>
             {step < STEPS.length - 1 ? (
-              <Button onClick={next} disabled={validatingLocation}>
+              <Button key="next" type="button" onClick={next} disabled={validatingLocation}>
                 {validatingLocation ? "Checking area…" : (
                   <>
                     Next <Icon name="arrowRight" size={16} />
@@ -741,7 +790,7 @@ const Onboarding = () => {
                 )}
               </Button>
             ) : (
-              <Button type="submit" disabled={saving}>
+              <Button key="finish" type="button" onClick={finish} disabled={saving}>
                 {saving ? "Joining…" : "Join Nearby"}
               </Button>
             )}
