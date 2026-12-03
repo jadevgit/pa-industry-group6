@@ -1,0 +1,13 @@
+<!-- PLACEHOLDER app icon. Replace this file with your real icon
+     (keep the same name, or change ADA_ICON in src/Components/PhoneHome.jsx). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3fa7ff"/>
+      <stop offset="1" stop-color="#0a5fe0"/>
+    </linearGradient>
+  </defs>
+  <rect width="120" height="120" fill="url(#g)"/>
+  <path d="M60 28c19.9 0 36 12.9 36 28.8S79.9 85.6 60 85.6c-3.8 0-7.4-.5-10.9-1.3C43.6 88.6 36.6 91 30 91.4c3.3-3.4 5.5-7.5 6-11.7C28.9 74.5 24 66.1 24 56.8 24 40.9 40.1 28 60 28z" fill="#fff"/>
+  <circle cx="45" cy="57" r="5" fill="#0a5fe0"/><circle cx="60" cy="57" r="5" fill="#0a5fe0"/><circle cx="75" cy="57" r="5" fill="#0a5fe0"/>
+</svg>

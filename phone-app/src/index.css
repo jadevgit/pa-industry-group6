@@ -1,0 +1,350 @@
+/* ===== iOS colour palette (light + dark mode) ===== */
+:root {
+  --bg: #f2f2f7;
+  --card-bg: #ffffff;
+  --bar-bg: rgba(249, 249, 249, 0.85);
+  --label: #000000;
+  --secondary-label: rgba(60, 60, 67, 0.6);
+  --separator: rgba(60, 60, 67, 0.29);
+  --fill: rgba(118, 118, 128, 0.12);
+  --tab-inactive: #999999;
+  --blue: #007aff;
+  --red: #ff3b30;
+  --green: #34c759;
+  --orange: #ff9500;
+  color-scheme: light;
+}
+/* Dark mode (switched with the sun/moon button) */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #000000;
+  --card-bg: #1c1c1e;
+  --bar-bg: rgba(22, 22, 24, 0.85);
+  --label: #ffffff;
+  --secondary-label: rgba(235, 235, 245, 0.6);
+  --separator: rgba(84, 84, 88, 0.65);
+  --fill: rgba(118, 118, 128, 0.24);
+  --tab-inactive: #8e8e93;
+  --blue: #0a84ff;
+  --red: #ff453a;
+  --green: #30d158;
+  --orange: #ff9f0a;
+}
+
+/* ===== Base ===== */
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "Helvetica Neue", "Segoe UI", Roboto, sans-serif;
+  font-size: 17px;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  background: var(--bg);
+  color: var(--label);
+}
+
+/* Large title, like iOS Settings / Mail */
+h1 {
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+  margin: 12px 0 16px;
+  color: var(--label);
+}
+h2 {
+  font-size: 22px;
+  font-weight: 700;
+  margin: 28px 0 8px;
+  color: var(--label);
+}
+h3,
+h4,
+h5,
+h6 {
+  font-size: 17px;
+  font-weight: 600;
+  margin: 0 0 6px;
+  color: var(--label);
+}
+p {
+  margin: 0 0 12px;
+}
+
+/* Links */
+a {
+  color: var(--blue);
+  text-decoration: none;
+}
+a:active {
+  opacity: 0.5;
+}
+
+/* ===== Buttons: rounded, filled iOS blue ===== */
+button {
+  -webkit-appearance: none;
+  appearance: none;
+  background: var(--blue);
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  padding: 12px 20px;
+  margin: 6px 0;
+  cursor: pointer;
+  transition: opacity 0.15s, transform 0.1s;
+}
+button:hover {
+  opacity: 0.9;
+}
+button:active {
+  opacity: 0.6;
+  transform: scale(0.98);
+}
+button:focus-visible {
+  outline: 3px solid rgba(0, 122, 255, 0.4);
+  outline-offset: 2px;
+}
+button[disabled] {
+  background: var(--fill);
+  color: var(--secondary-label);
+  cursor: not-allowed;
+}
+
+/* Red destructive button */
+.delete-btn {
+  flex: none;
+  background: transparent;
+  color: var(--red);
+  font-weight: 400;
+  padding: 6px 4px;
+  margin: 0;
+}
+.delete-btn:hover {
+  background: transparent;
+}
+
+/* ===== Forms: iOS "inset grouped" style ===== */
+form fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0 16px 16px;
+  border: none;
+  border-radius: 12px;
+  background: var(--card-bg);
+}
+form legend {
+  float: left; /* keeps the legend inside the card */
+  width: 100%;
+  padding: 14px 0 0;
+  font-size: 13px;
+  text-transform: uppercase;
+  color: var(--secondary-label);
+}
+form label {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--secondary-label);
+  padding-top: 12px;
+}
+form button[type="submit"] {
+  margin-top: 16px;
+  width: 100%;
+}
+form {
+  margin-top: 12px;
+}
+
+input,
+select,
+textarea {
+  -webkit-appearance: none;
+  appearance: none;
+  font: inherit;
+  font-size: 17px;
+  color: var(--label);
+  padding: 6px 0 10px;
+  margin: 0;
+  border: none;
+  border-bottom: 0.5px solid var(--separator);
+  border-radius: 0;
+  background: transparent;
+  box-sizing: border-box;
+  outline: none;
+  width: 100%;
+}
+input:focus,
+select:focus,
+textarea:focus {
+  border-bottom-color: var(--blue);
+}
+/* Standalone inputs (outside a form) look like iOS search fields */
+:not(fieldset) > input:not([type="checkbox"]):not([type="radio"]) {
+  background: var(--fill);
+  border: none;
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+fieldset input:not([type="checkbox"]):not([type="radio"]) {
+  background: transparent;
+  border-radius: 0;
+  padding: 6px 0 10px;
+  border-bottom: 0.5px solid var(--separator);
+}
+
+/* iOS-style toggle switch for checkboxes */
+input[type="checkbox"] {
+  position: relative;
+  width: 51px;
+  height: 31px;
+  border-radius: 31px;
+  background: var(--fill);
+  border: none;
+  padding: 0;
+  margin: 0 10px 0 0;
+  vertical-align: middle;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15), 0 1px 1px rgba(0, 0, 0, 0.16);
+  transition: transform 0.2s;
+}
+input[type="checkbox"]:checked {
+  background: var(--green);
+}
+input[type="checkbox"]:checked::after {
+  transform: translateX(20px);
+}
+input[type="radio"] {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--separator);
+  padding: 0;
+  margin-right: 8px;
+  vertical-align: middle;
+}
+input[type="radio"]:checked {
+  border: 7px solid var(--blue);
+}
+
+/* ===== Cards ===== */
+.card {
+  background: var(--card-bg);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin: 0;
+}
+
+/* ===== Alerts (iOS banner style) ===== */
+.alert {
+  padding: 12px 16px;
+  border-radius: 12px;
+  margin: 12px 0;
+  font-size: 15px;
+  font-weight: 500;
+  background: var(--fill);
+  color: var(--label);
+}
+.alert.info {
+  border-left: 4px solid var(--blue);
+}
+.alert.success {
+  border-left: 4px solid var(--green);
+}
+.alert.warning {
+  border-left: 4px solid var(--orange);
+}
+.alert.error {
+  border-left: 4px solid var(--red);
+}
+
+/* ===== Footer ===== */
+footer {
+  color: var(--secondary-label);
+  text-align: center;
+  padding: 16px 0;
+  margin-top: 32px;
+  font-size: 13px;
+}
+
+/* ===== Loader (iOS-style spinner) ===== */
+.loader {
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  border: 3px solid var(--fill);
+  border-top-color: var(--secondary-label);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ===== Lists and grids ===== */
+ul,
+ol {
+  margin: 8px 0 12px 1.3em;
+  padding: 0;
+}
+li {
+  margin-bottom: 4px;
+}
+.grid {
+  display: grid;
+  gap: 16px;
+}
+@media (min-width: 600px) {
+  .grid-cols-2 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .grid-cols-3 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* ===== Utility classes ===== */
+.mt-2 {
+  margin-top: 2em;
+}
+.mb-2 {
+  margin-bottom: 2em;
+}
+.text-center {
+  text-align: center;
+}
+.rounded {
+  border-radius: 12px;
+}
+.shadow {
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+}
+
+/* ===== Code ===== */
+code,
+pre {
+  background: var(--fill);
+  padding: 2px 5px;
+  border-radius: 6px;
+  font-family: "SF Mono", Menlo, Monaco, Consolas, monospace;
+  font-size: 0.9em;
+}

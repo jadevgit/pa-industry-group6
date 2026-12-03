@@ -1,0 +1,7 @@
+
+# shared demo data from the laptop dev server
+demo-db.json
+
+# builds
+/build
+/build-phone-tmp
