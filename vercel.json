@@ -13,16 +13,48 @@
           "excludeFiles": "{tests/**,**/__pycache__/**,**/*.pyc,venv/**,.env}"
         }
       }
+    },
+    "phone": {
+      "root": "phone-app/",
+      "installCommand": "npm install",
+      "buildCommand": "npm run build:vercel",
+      "outputDirectory": "build",
+      "rewrites": [
+        {
+          "source": "/phone",
+          "destination": "/phone/index.html"
+        },
+        {
+          "source": "/phone/(.*)",
+          "destination": "/phone/index.html"
+        }
+      ]
     }
   },
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": { "service": "backend" }
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
+      "source": "/phone",
+      "destination": {
+        "service": "phone"
+      }
+    },
+    {
+      "source": "/phone/(.*)",
+      "destination": {
+        "service": "phone"
+      }
     },
     {
       "source": "/(.*)",
-      "destination": { "service": "frontend" }
+      "destination": {
+        "service": "frontend"
+      }
     }
   ]
 }
