@@ -15,7 +15,7 @@
 import axios from "axios";
 import { toWebTags, fromWebTags, sharedLanguages } from "../data/languages";
 
-// Developer override (handy for testing): localStorage "ada-live-api" = "https://nearby-ada.vercel.app/api"
+// Developer override (handy for testing): localStorage "ada-live-api" = "https://soulspace-ada.vercel.app/api"
 const override = (() => { try { return localStorage.getItem("ada-live-api") || ""; } catch { return ""; } })();
 const rawBase = (override || process.env.REACT_APP_API_URL || "/api").trim().replace(/\/+$/, "");
 const baseURL = rawBase.endsWith("/api") ? rawBase : `${rawBase}/api`;

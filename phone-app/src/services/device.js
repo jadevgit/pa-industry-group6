@@ -7,7 +7,7 @@
 
 // Hosted at /phone on the website's own domain? Then the website is just "/".
 export const DESKTOP_SITE_URL =
-  process.env.REACT_APP_DESKTOP_URL || (process.env.PUBLIC_URL ? "/" : "https://nearby-ada.vercel.app");
+  process.env.REACT_APP_DESKTOP_URL || (process.env.PUBLIC_URL ? "/" : "https://soulspace-ada.vercel.app");
 
 const OVERRIDE_KEY = "ada-view";
 

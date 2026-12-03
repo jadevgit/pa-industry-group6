@@ -1174,11 +1174,15 @@ const handle = (db, config) => {
   throw new AxiosError("Not found", "404", config, {}, res);
 };
 
-// ---------- shared mode: all phones on the Wi-Fi use the laptop's copy ----------
-// (src/setupProxy.js). If that isn't there (e.g. on Vercel) each browser
-// keeps its own copy in localStorage instead.
-const SYNC_URL = "/__ada-demo-db";
+// ---------- shared mode: every phone uses ONE copy of the demo data ----------
+//   - Laptop ("npm start"): the dev server keeps it (src/setupProxy.js)
+//   - Online (Vercel): the website's backend keeps it (/api/phone-demo/db)
+// If neither can be reached, each browser keeps its own copy in localStorage.
+const SYNC_URL = process.env.NODE_ENV === "production"
+  ? (process.env.REACT_APP_SHARED_DB_URL || "/api/phone-demo/db")
+  : "/__ada-demo-db";
 let shared = null; // null = not checked yet
+let lastCheck = 0;
 const fetchShared = async () => {
   const r = await fetch(SYNC_URL, { cache: "no-store" });
   if (!r.ok) throw new Error("no shared store");
@@ -1196,7 +1200,9 @@ export const isSharedDemo = () => shared === true;
 
 export const demoAdapter = async (config) => {
   await delay(120); // feels like a real network
-  if (shared === null) {
+  // Check for the shared copy (and try again every 20s if it wasn't there)
+  if (shared === null || (shared === false && Date.now() - lastCheck > 20000)) {
+    lastCheck = Date.now();
     try {
       await fetchShared();
       shared = true;
