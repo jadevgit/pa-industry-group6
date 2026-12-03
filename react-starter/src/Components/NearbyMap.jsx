@@ -12,6 +12,11 @@ import Avatar from "./Avatar";
 import ContactActions from "./ContactActions";
 import Icon from "./Icon";
 import NearbyList from "./NearbyList";
+import {
+  CLUSTER_DISTANCE_PX,
+  clusterLayout,
+  groupByScreenDistance,
+} from "../utils/mapClusters";
 
 const STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
 
@@ -133,6 +138,22 @@ const NearbyMap = ({
     [users]
   );
 
+  // Projection work is shared between the initial fit and every re-cluster.
+  const jitteredUsers = useMemo(
+    () =>
+      mappable.map((u, index) => {
+        const [lat, lon] = jitter(u.id || u.username, u.geo.cell, u.geo.lat, u.geo.lon);
+        return {
+          key: u.id || u.username || String(index),
+          user: u,
+          lngLat: [lon, lat],
+          name: u.displayName || u.username || "Soul Space member",
+          area: u.area?.label || u.geo?.label || "Approximate area",
+        };
+      }),
+    [mappable]
+  );
+
   const clearHideTimer = useCallback(() => {
     if (hideTimerRef.current) {
       clearTimeout(hideTimerRef.current);
@@ -249,65 +270,22 @@ const NearbyMap = ({
     };
   }, [hovered, syncHoverPosition]);
 
-  // Render SVG avatar markers on the MapLibre map
+  // Frame the people once when the data arrives. Re-clustering keeps the
+  // markers inside this view as the user zooms.
   useEffect(() => {
     const map = mapRef.current;
-    if (!map) return;
+    if (!map || !mapReady) return;
 
-    // Clean up existing markers before recreating
-    for (const entry of markerEntriesRef.current) {
-      entry.marker.remove();
+    if (jitteredUsers.length === 0) {
+      map.setCenter([-0.1278, 51.5074]);
+      map.setZoom(12);
+      return;
     }
-    markerEntriesRef.current = [];
 
     const bounds = new LngLatBounds();
-    const nextTargets = [];
-    let count = 0;
+    for (const item of jitteredUsers) bounds.extend(item.lngLat);
 
-    for (const u of mappable) {
-      const [lat, lon] = jitter(u.id || u.username, u.geo.cell, u.geo.lat, u.geo.lon);
-      const lngLat = [lon, lat];
-      bounds.extend(lngLat);
-      count += 1;
-
-      const name = u.displayName || u.username || "Soul Space member";
-      const area = u.area?.label || u.geo?.label || "Approximate area";
-
-      const el = document.createElement("button");
-      el.type = "button";
-      el.className = "map-avatar-marker";
-      el.setAttribute("aria-label", `View ${name}'s profile (${area})`);
-
-      const inner = document.createElement("span");
-      inner.className = "map-avatar-ring";
-      el.appendChild(inner);
-
-      el.addEventListener("mouseenter", () => showHover(u, lngLat));
-      el.addEventListener("mouseleave", scheduleHide);
-      el.addEventListener("focus", () => showHover(u, lngLat));
-      el.addEventListener("blur", scheduleHide);
-      el.addEventListener("click", (event) => {
-        event.stopPropagation();
-        if (u.id) {
-          navigate(`/users/${encodeURIComponent(u.id)}`);
-        }
-      });
-
-      const marker = new Marker({ element: el, anchor: "center" })
-        .setLngLat(lngLat)
-        .addTo(map);
-
-      markerEntriesRef.current.push({ marker });
-      nextTargets.push({
-        key: u.id || u.username || String(count),
-        user: u,
-        name,
-        container: inner,
-      });
-    }
-    setMarkerTargets(nextTargets);
-
-    if (count === 1) {
+    if (jitteredUsers.length === 1) {
       const only = bounds.getCenter();
       map.easeTo({
         center: [only.lng, only.lat],
@@ -316,7 +294,7 @@ const NearbyMap = ({
         bearing: is3DRef.current ? -12 : 0,
         duration: 450,
       });
-    } else if (count > 1) {
+    } else {
       map.fitBounds(bounds, {
         padding: 56,
         maxZoom: 15,
@@ -324,11 +302,141 @@ const NearbyMap = ({
         bearing: is3DRef.current ? -12 : 0,
         duration: 450,
       });
-    } else {
-      map.setCenter([-0.1278, 51.5074]);
-      map.setZoom(12);
     }
-  }, [mappable, mapReady, navigate, scheduleHide, showHover]);
+  }, [jitteredUsers, mapReady]);
+
+  // Render clustered SVG avatar markers on the MapLibre map.
+  const renderMarkers = useCallback(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    for (const entry of markerEntriesRef.current) {
+      entry.marker.remove();
+    }
+    markerEntriesRef.current = [];
+
+    clearHideTimer();
+    setHovered(null);
+    setHoverPoint(null);
+
+    if (jitteredUsers.length === 0) {
+      setMarkerTargets([]);
+      return;
+    }
+
+    const projected = jitteredUsers.map((item) => {
+      const point = map.project(item.lngLat);
+      return { ...item, x: point.x, y: point.y };
+    });
+    const groups = groupByScreenDistance(projected, CLUSTER_DISTANCE_PX);
+    const nextTargets = [];
+
+    groups.forEach((members, groupIndex) => {
+      const centre = {
+        x: members.reduce((sum, member) => sum + member.x, 0) / members.length,
+        y: members.reduce((sum, member) => sum + member.y, 0) / members.length,
+      };
+      const unprojected = map.unproject(centre);
+      const centreLngLat = [unprojected.lng, unprojected.lat];
+      const layout = clusterLayout(members.length);
+      const visible = members.slice(0, layout.visibleCount);
+
+      const root = document.createElement("div");
+      root.className = "map-cluster-marker";
+
+      visible.forEach((member, slot) => {
+        const position = layout.positions[slot] || { x: 0, y: 0 };
+
+        const el = document.createElement("button");
+        el.type = "button";
+        el.className = "map-avatar-marker map-cluster-avatar";
+        el.style.left = `${position.x}px`;
+        el.style.top = `${position.y}px`;
+        el.setAttribute("aria-label", `View ${member.name}'s profile (${member.area})`);
+
+        const inner = document.createElement("span");
+        inner.className = "map-avatar-ring";
+        el.appendChild(inner);
+
+        el.addEventListener("mouseenter", () => showHover(member.user, centreLngLat));
+        el.addEventListener("mouseleave", scheduleHide);
+        el.addEventListener("focus", () => showHover(member.user, centreLngLat));
+        el.addEventListener("blur", scheduleHide);
+        el.addEventListener("click", (event) => {
+          event.stopPropagation();
+          if (member.user.id) {
+            navigate(`/users/${encodeURIComponent(member.user.id)}`);
+          }
+        });
+
+        root.appendChild(el);
+        nextTargets.push({
+          key: `${groupIndex}:${member.key}`,
+          user: member.user,
+          name: member.name,
+          container: inner,
+          size: members.length === 1 ? 40 : 34,
+        });
+      });
+
+      if (layout.hiddenCount > 0) {
+        const badge = document.createElement("button");
+        badge.type = "button";
+        badge.className = "map-cluster-count";
+        badge.textContent = layout.badge;
+        const people = layout.hiddenCount === 1 ? "person" : "people";
+        badge.setAttribute(
+          "aria-label",
+          `${layout.hiddenCount} more ${people} in this area. Zoom in to see them.`
+        );
+        badge.title = `${layout.hiddenCount} more ${people} here — zoom in`;
+        badge.addEventListener("click", (event) => {
+          event.stopPropagation();
+          const bounds = new LngLatBounds();
+          for (const member of members) bounds.extend(member.lngLat);
+          map.fitBounds(bounds, {
+            padding: 80,
+            maxZoom: 16,
+            pitch: is3DRef.current ? 45 : 0,
+            bearing: is3DRef.current ? -12 : 0,
+            duration: 450,
+          });
+        });
+        root.appendChild(badge);
+      }
+
+      const marker = new Marker({ element: root, anchor: "center" })
+        .setLngLat(centreLngLat)
+        .addTo(map);
+
+      markerEntriesRef.current.push({ marker });
+    });
+
+    setMarkerTargets(nextTargets);
+  }, [
+    jitteredUsers,
+    navigate,
+    scheduleHide,
+    showHover,
+    clearHideTimer,
+  ]);
+
+  // Re-cluster after zoom/pitch changes, when screen distances change.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return undefined;
+
+    renderMarkers();
+    const update = () => renderMarkers();
+    map.on("zoomend", update);
+    map.on("pitchend", update);
+    map.on("resize", update);
+    return () => {
+      map.off("zoomend", update);
+      map.off("pitchend", update);
+      map.off("resize", update);
+    };
+  }, [mapReady, renderMarkers]);
 
   const toggle3D = () => {
     const next3D = !is3D;
@@ -442,13 +550,17 @@ const NearbyMap = ({
 
         <p className="map-legend">
           <span className="map-legend-dot" aria-hidden="true" />
-          Approximate area · Click an avatar for profile
+          Approximate area · Click an avatar for profile · Zoom in to expand groups
         </p>
       </div>
 
       {markerTargets.map((target) =>
         createPortal(
-          <Avatar config={target.user.avatar} size={40} label={`${target.name} avatar`} />,
+          <Avatar
+            config={target.user.avatar}
+            size={target.size}
+            label={`${target.name} avatar`}
+          />,
           target.container,
           target.key
         )

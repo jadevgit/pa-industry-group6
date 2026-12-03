@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, within } from "@testing-library/react";
+import { act, render, screen, fireEvent, within } from "@testing-library/react";
 import NearbyMap from "./NearbyMap";
 
 const mockNavigate = jest.fn();
@@ -6,6 +6,9 @@ const mockAddLayer = jest.fn();
 const mockEaseTo = jest.fn();
 const mockFitBounds = jest.fn();
 const mockMarkers = [];
+let mockProject = () => ({ x: 200, y: 220 });
+let mockUnproject = (point) => ({ lng: point.x / 10000, lat: point.y / 10000 });
+let mockMapInstance = null;
 
 jest.mock(
   "react-router-dom",
@@ -27,6 +30,7 @@ jest.mock("maplibre-gl", () => {
       this.container = opts.container;
       this.handlers = {};
       this.layers = [{ id: "building", type: "fill" }, { id: "place_label", type: "symbol" }];
+      mockMapInstance = this;
     }
     addControl() {}
     on(event, fn) {
@@ -50,8 +54,11 @@ jest.mock("maplibre-gl", () => {
       mockAddLayer(layer, beforeId);
       this.layers.push(layer);
     }
-    project() {
-      return { x: 200, y: 220 };
+    project(lngLat) {
+      return mockProject(lngLat);
+    }
+    unproject(point) {
+      return mockUnproject(point);
     }
     easeTo(args) {
       mockEaseTo(args);
@@ -106,6 +113,9 @@ beforeEach(() => {
   mockEaseTo.mockClear();
   mockFitBounds.mockClear();
   mockMarkers.length = 0;
+  mockProject = () => ({ x: 200, y: 220 });
+  mockUnproject = (point) => ({ lng: point.x / 10000, lat: point.y / 10000 });
+  mockMapInstance = null;
 
   window.WebGLRenderingContext = window.WebGLRenderingContext || function WebGLRenderingContext() {};
   HTMLCanvasElement.prototype.getContext = jest.fn(() => ({}));
@@ -205,4 +215,85 @@ test("map hover shows a DM link for an accepted pal instead of a pal request", (
   );
   expect(within(dialog).queryByRole("button", { name: /connect with leo/i })).not.toBeInTheDocument();
   expect(onConnect).not.toHaveBeenCalled();
+});
+
+const makeMember = (index) => ({
+  ...SAMPLE_USERS[0],
+  id: `member-${index}`,
+  username: `member${index}`,
+  displayName: `Member ${index}`,
+  avatar: { ...SAMPLE_USERS[0].avatar, background: index % 2 ? "green" : "blue" },
+  geo: {
+    ...SAMPLE_USERS[0].geo,
+    cell: `cluster-cell-${index}`,
+    lat: 51.5,
+    lon: -0.2 + index * 0.1,
+    hidden: false,
+  },
+});
+
+const CLUSTER_USERS = Array.from({ length: 5 }, (_, index) => makeMember(index));
+
+test("groups people close together on screen and shows a hidden-count badge", () => {
+  render(
+    <NearbyMap
+      users={CLUSTER_USERS}
+      currentUser={CURRENT_USER}
+      palIds={new Set()}
+      pendingIds={new Set()}
+      sendingIds={new Set()}
+      onConnect={jest.fn()}
+    />
+  );
+
+  expect(screen.getAllByRole("button", { name: /view member \d's profile/i })).toHaveLength(4);
+  const badge = screen.getByRole("button", { name: /1 more person in this area/i });
+  expect(badge).toHaveTextContent("1");
+});
+
+test("clicking the hidden-count badge zooms into that group", () => {
+  render(
+    <NearbyMap
+      users={CLUSTER_USERS}
+      currentUser={CURRENT_USER}
+      palIds={new Set()}
+      pendingIds={new Set()}
+      sendingIds={new Set()}
+      onConnect={jest.fn()}
+    />
+  );
+
+  mockFitBounds.mockClear();
+  fireEvent.click(screen.getByRole("button", { name: /1 more person in this area/i }));
+
+  expect(mockFitBounds).toHaveBeenCalledWith(
+    expect.anything(),
+    expect.objectContaining({ padding: 80, maxZoom: 16 })
+  );
+});
+
+test("splits a group into individual avatars after zooming in", () => {
+  render(
+    <NearbyMap
+      users={CLUSTER_USERS}
+      currentUser={CURRENT_USER}
+      palIds={new Set()}
+      pendingIds={new Set()}
+      sendingIds={new Set()}
+      onConnect={jest.fn()}
+    />
+  );
+
+  expect(screen.getAllByRole("button", { name: /view member \d's profile/i })).toHaveLength(4);
+
+  // At a closer zoom the same people project far enough apart to stand alone.
+  mockProject = ([lon]) => ({ x: lon * 3000, y: 200 });
+  act(() => {
+    (mockMapInstance.handlers.zoomend || []).forEach((handler) => handler());
+  });
+
+  expect(screen.getAllByRole("button", { name: /view member \d's profile/i })).toHaveLength(5);
+  expect(
+    screen.queryByRole("button", { name: /more (person|people) in this area/i })
+  ).not.toBeInTheDocument();
 });
