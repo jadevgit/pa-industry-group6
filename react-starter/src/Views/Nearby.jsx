@@ -27,6 +27,7 @@ const Nearby = () => {
   const [actionError, setActionError] = useState("");
   const [palIds, setPalIds] = useState(() => new Set());
   const [pendingIds, setPendingIds] = useState(() => new Set());
+  const [incomingIds, setIncomingIds] = useState(() => new Set());
   const [sendingIds, setSendingIds] = useState(() => new Set());
 
   useEffect(() => {
@@ -58,6 +59,18 @@ const Nearby = () => {
                   request.fromUser === currentUser?.id
               )
               .map((request) => requestPeer(request, currentUser?.id))
+              .filter(Boolean)
+          )
+        );
+        setIncomingIds(
+          new Set(
+            requests
+              .filter(
+                (request) =>
+                  request.status === "pending" &&
+                  request.toUser === currentUser?.id
+              )
+              .map((request) => request.fromUser)
               .filter(Boolean)
           )
         );
@@ -140,6 +153,7 @@ const Nearby = () => {
           currentUser={currentUser}
           palIds={palIds}
           pendingIds={pendingIds}
+          incomingIds={incomingIds}
           sendingIds={sendingIds}
           onConnect={onConnect}
         />

@@ -14,8 +14,10 @@ import Icon from "./Icon";
 import NearbyList from "./NearbyList";
 import {
   CLUSTER_DISTANCE_PX,
+  clusterDisplayMode,
   clusterLayout,
   groupByScreenDistance,
+  relationshipRank,
 } from "../utils/mapClusters";
 
 const STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
@@ -107,11 +109,83 @@ function applyMinimalist3DStyle(map, isDark) {
   }
 }
 
+const NEARBY_HEAT_SOURCE = "nearby-people";
+const NEARBY_HEAT_LAYER = "nearby-heat";
+const EMPTY_ID_SET = new Set();
+
+const heatmapData = (items) => ({
+  type: "FeatureCollection",
+  features: items.map((item) => ({
+    type: "Feature",
+    geometry: { type: "Point", coordinates: item.lngLat },
+    properties: { weight: 1 },
+  })),
+});
+
+function syncHeatmap(map, items, visible) {
+  if (!map.getSource(NEARBY_HEAT_SOURCE)) {
+    map.addSource(NEARBY_HEAT_SOURCE, {
+      type: "geojson",
+      data: { type: "FeatureCollection", features: [] },
+    });
+  }
+  map.getSource(NEARBY_HEAT_SOURCE).setData(heatmapData(items));
+
+  if (!map.getLayer(NEARBY_HEAT_LAYER)) {
+    const firstSymbol = map
+      .getStyle()
+      ?.layers?.find((layer) => layer.type === "symbol")?.id;
+    map.addLayer(
+      {
+        id: NEARBY_HEAT_LAYER,
+        type: "heatmap",
+        source: NEARBY_HEAT_SOURCE,
+        layout: { visibility: "none" },
+        paint: {
+          "heatmap-weight": ["coalesce", ["get", "weight"], 1],
+          "heatmap-intensity": 1,
+          "heatmap-radius": [
+            "interpolate",
+            ["linear"],
+            ["zoom"],
+            7,
+            24,
+            10,
+            36,
+            13,
+            48,
+          ],
+          "heatmap-color": [
+            "interpolate",
+            ["linear"],
+            ["heatmap-density"],
+            0,
+            "rgba(0,0,0,0)",
+            0.2,
+            "rgba(79,132,255,0.25)",
+            0.5,
+            "rgba(79,132,255,0.55)",
+            0.75,
+            "rgba(255,122,89,0.75)",
+            1,
+            "rgba(255,71,71,0.9)",
+          ],
+          "heatmap-opacity": 0.75,
+        },
+      },
+      firstSymbol
+    );
+  }
+
+  map.setLayoutProperty(NEARBY_HEAT_LAYER, "visibility", visible ? "visible" : "none");
+}
+
 const NearbyMap = ({
   users,
   currentUser,
   palIds,
   pendingIds,
+  incomingIds = EMPTY_ID_SET,
   sendingIds,
   onConnect,
 }) => {
@@ -127,6 +201,7 @@ const NearbyMap = ({
   const [mapFallback, setMapFallback] = useState(false);
   const [is3D, setIs3D] = useState(true);
   const [markerTargets, setMarkerTargets] = useState([]);
+  const [displayMode, setDisplayMode] = useState("ring");
   const [hovered, setHovered] = useState(null); // { user, lngLat }
   const [hoverPoint, setHoverPoint] = useState(null); // { x, y }
 
@@ -321,6 +396,17 @@ const NearbyMap = ({
 
     if (jitteredUsers.length === 0) {
       setMarkerTargets([]);
+      setDisplayMode("ring");
+      syncHeatmap(map, [], false);
+      return;
+    }
+
+    const mode = clusterDisplayMode(map.getZoom());
+    setDisplayMode(mode);
+    syncHeatmap(map, jitteredUsers, mode === "heatmap");
+
+    if (mode === "heatmap") {
+      setMarkerTargets([]);
       return;
     }
 
@@ -332,17 +418,24 @@ const NearbyMap = ({
     const nextTargets = [];
 
     groups.forEach((members, groupIndex) => {
+      const sortedMembers = [...members].sort((a, b) => {
+        const rankA = relationshipRank(a.user?.id, { palIds, incomingIds, outgoingIds: pendingIds });
+        const rankB = relationshipRank(b.user?.id, { palIds, incomingIds, outgoingIds: pendingIds });
+        if (rankA !== rankB) return rankA - rankB;
+        return a.key.localeCompare(b.key);
+      });
+
       const centre = {
-        x: members.reduce((sum, member) => sum + member.x, 0) / members.length,
-        y: members.reduce((sum, member) => sum + member.y, 0) / members.length,
+        x: sortedMembers.reduce((sum, member) => sum + member.x, 0) / sortedMembers.length,
+        y: sortedMembers.reduce((sum, member) => sum + member.y, 0) / sortedMembers.length,
       };
       const unprojected = map.unproject(centre);
       const centreLngLat = [unprojected.lng, unprojected.lat];
-      const layout = clusterLayout(members.length);
-      const visible = members.slice(0, layout.visibleCount);
+      const layout = clusterLayout(sortedMembers.length, mode);
+      const visible = sortedMembers.slice(0, layout.visibleCount);
 
       const root = document.createElement("div");
-      root.className = "map-cluster-marker";
+      root.className = `map-cluster-marker is-${mode}`;
 
       visible.forEach((member, slot) => {
         const position = layout.positions[slot] || { x: 0, y: 0 };
@@ -352,6 +445,7 @@ const NearbyMap = ({
         el.className = "map-avatar-marker map-cluster-avatar";
         el.style.left = `${position.x}px`;
         el.style.top = `${position.y}px`;
+        el.style.zIndex = String(visible.length - slot);
         el.setAttribute("aria-label", `View ${member.name}'s profile (${member.area})`);
 
         const inner = document.createElement("span");
@@ -375,7 +469,7 @@ const NearbyMap = ({
           user: member.user,
           name: member.name,
           container: inner,
-          size: members.length === 1 ? 40 : 34,
+          size: mode === "stacked" ? 30 : sortedMembers.length === 1 ? 40 : 34,
         });
       });
 
@@ -393,7 +487,7 @@ const NearbyMap = ({
         badge.addEventListener("click", (event) => {
           event.stopPropagation();
           const bounds = new LngLatBounds();
-          for (const member of members) bounds.extend(member.lngLat);
+          for (const member of sortedMembers) bounds.extend(member.lngLat);
           map.fitBounds(bounds, {
             padding: 80,
             maxZoom: 16,
@@ -419,6 +513,9 @@ const NearbyMap = ({
     scheduleHide,
     showHover,
     clearHideTimer,
+    palIds,
+    incomingIds,
+    pendingIds,
   ]);
 
   // Re-cluster after zoom/pitch changes, when screen distances change.
@@ -451,6 +548,13 @@ const NearbyMap = ({
       });
     }
   };
+
+  const legendText =
+    displayMode === "heatmap"
+      ? "Density of nearby people · Zoom in for profiles"
+      : displayMode === "stacked"
+        ? "Approximate area · Zoom in to expand groups"
+        : "Approximate area · Click an avatar for profile · Zoom in to expand groups";
 
   const hoveredUser = hovered?.user;
   const hoveredName = hoveredUser?.displayName || hoveredUser?.username || "Soul Space member";
@@ -550,7 +654,7 @@ const NearbyMap = ({
 
         <p className="map-legend">
           <span className="map-legend-dot" aria-hidden="true" />
-          Approximate area · Click an avatar for profile · Zoom in to expand groups
+          {legendText}
         </p>
       </div>
 

@@ -3,12 +3,16 @@ import NearbyMap from "./NearbyMap";
 
 const mockNavigate = jest.fn();
 const mockAddLayer = jest.fn();
+const mockAddSource = jest.fn();
+const mockSetLayoutProperty = jest.fn();
 const mockEaseTo = jest.fn();
 const mockFitBounds = jest.fn();
 const mockMarkers = [];
 let mockProject = () => ({ x: 200, y: 220 });
 let mockUnproject = (point) => ({ lng: point.x / 10000, lat: point.y / 10000 });
 let mockMapInstance = null;
+let mockZoom = 12;
+let mockHeatData = null;
 
 jest.mock(
   "react-router-dom",
@@ -30,6 +34,7 @@ jest.mock("maplibre-gl", () => {
       this.container = opts.container;
       this.handlers = {};
       this.layers = [{ id: "building", type: "fill" }, { id: "place_label", type: "symbol" }];
+      this.sources = {};
       mockMapInstance = this;
     }
     addControl() {}
@@ -48,7 +53,23 @@ jest.mock("maplibre-gl", () => {
     getLayer(id) {
       return this.layers.find((l) => l.id === id);
     }
-    setLayoutProperty() {}
+    getZoom() {
+      return mockZoom;
+    }
+    addSource(id, config) {
+      mockAddSource(id, config);
+      this.sources[id] = {
+        setData: (data) => {
+          mockHeatData = data;
+        },
+      };
+    }
+    getSource(id) {
+      return this.sources[id];
+    }
+    setLayoutProperty(id, property, value) {
+      mockSetLayoutProperty(id, property, value);
+    }
     setPaintProperty() {}
     addLayer(layer, beforeId) {
       mockAddLayer(layer, beforeId);
@@ -110,12 +131,16 @@ jest.mock("maplibre-gl", () => {
 beforeEach(() => {
   mockNavigate.mockClear();
   mockAddLayer.mockClear();
+  mockAddSource.mockClear();
+  mockSetLayoutProperty.mockClear();
   mockEaseTo.mockClear();
   mockFitBounds.mockClear();
   mockMarkers.length = 0;
   mockProject = () => ({ x: 200, y: 220 });
   mockUnproject = (point) => ({ lng: point.x / 10000, lat: point.y / 10000 });
   mockMapInstance = null;
+  mockZoom = 12;
+  mockHeatData = null;
 
   window.WebGLRenderingContext = window.WebGLRenderingContext || function WebGLRenderingContext() {};
   HTMLCanvasElement.prototype.getContext = jest.fn(() => ({}));
@@ -296,4 +321,84 @@ test("splits a group into individual avatars after zooming in", () => {
   expect(
     screen.queryByRole("button", { name: /more (person|people) in this area/i })
   ).not.toBeInTheDocument();
+});
+
+test("uses a fixed stack of avatars at middle zoom levels", () => {
+  render(
+    <NearbyMap
+      users={CLUSTER_USERS}
+      currentUser={CURRENT_USER}
+      palIds={new Set()}
+      pendingIds={new Set()}
+      incomingIds={new Set()}
+      sendingIds={new Set()}
+      onConnect={jest.fn()}
+    />
+  );
+
+  expect(screen.getAllByRole("button", { name: /view member \d's profile/i })).toHaveLength(4);
+
+  mockZoom = 9;
+  act(() => {
+    (mockMapInstance.handlers.zoomend || []).forEach((handler) => handler());
+  });
+
+  expect(screen.getAllByRole("button", { name: /view member \d's profile/i })).toHaveLength(3);
+  expect(screen.getByRole("button", { name: /2 more people in this area/i })).toHaveTextContent("2");
+});
+
+test("replaces avatar markers with a heatmap when zoomed far out", () => {
+  render(
+    <NearbyMap
+      users={CLUSTER_USERS}
+      currentUser={CURRENT_USER}
+      palIds={new Set()}
+      pendingIds={new Set()}
+      incomingIds={new Set()}
+      sendingIds={new Set()}
+      onConnect={jest.fn()}
+    />
+  );
+
+  mockZoom = 7;
+  act(() => {
+    (mockMapInstance.handlers.zoomend || []).forEach((handler) => handler());
+  });
+
+  expect(screen.queryByRole("button", { name: /view member \d's profile/i })).not.toBeInTheDocument();
+  expect(mockAddLayer).toHaveBeenCalledWith(
+    expect.objectContaining({ id: "nearby-heat", type: "heatmap" }),
+    "place_label"
+  );
+  expect(mockSetLayoutProperty).toHaveBeenCalledWith("nearby-heat", "visibility", "visible");
+  expect(mockHeatData.features).toHaveLength(CLUSTER_USERS.length);
+});
+
+test("shows pals, incoming requests, then outgoing requests before non-pals", () => {
+  // Deliberately supply a non-pal first so insertion order cannot satisfy the test.
+  const priorityUsers = [4, 0, 1, 2, 3].map(makeMember);
+  render(
+    <NearbyMap
+      users={priorityUsers}
+      currentUser={CURRENT_USER}
+      palIds={new Set(["member-3"])}
+      pendingIds={new Set(["member-1"])}
+      incomingIds={new Set(["member-2"])}
+      sendingIds={new Set()}
+      onConnect={jest.fn()}
+    />
+  );
+
+  for (const index of [1, 2, 3]) {
+    expect(
+      screen.getByRole("button", { name: new RegExp(`view member ${index}'s profile`, "i") })
+    ).toBeInTheDocument();
+  }
+  expect(
+    screen.getByRole("button", { name: /view member 0's profile/i })
+  ).toBeInTheDocument();
+  expect(
+    screen.queryByRole("button", { name: /view member 4's profile/i })
+  ).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /1 more person in this area/i })).toHaveTextContent("1");
 });

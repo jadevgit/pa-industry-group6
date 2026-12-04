@@ -1210,6 +1210,21 @@ legend {
   z-index: 2;
 }
 
+.map-cluster-marker.is-stacked .map-cluster-avatar .map-avatar-ring {
+  padding: 1px;
+  border-width: 1.5px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
+}
+
+.map-cluster-marker.is-stacked .map-cluster-count {
+  left: 18px;
+  top: -18px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  font-size: 11px;
+}
+
 .map-cluster-count {
   position: absolute;
   left: 0;
@@ -1232,6 +1247,7 @@ legend {
   cursor: pointer;
   pointer-events: auto;
   transform: translate(-50%, -50%);
+  z-index: 5;
 }
 
 .map-cluster-count:hover {

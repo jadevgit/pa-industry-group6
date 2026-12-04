@@ -1,8 +1,14 @@
 import {
+  HEATMAP_ZOOM,
   MAX_CLUSTER_AVATARS,
+  MAX_STACKED_AVATARS,
+  RELATION_RANK,
+  STACK_ZOOM,
+  clusterDisplayMode,
   groupByScreenDistance,
   formatClusterCount,
   clusterLayout,
+  relationshipRank,
 } from "./mapClusters";
 
 const point = (id, x, y) => ({ id, x, y });
@@ -72,5 +78,71 @@ describe("clusterLayout", () => {
 
   test("places a single avatar exactly at the group centre", () => {
     expect(clusterLayout(1).positions).toEqual([{ x: 0, y: 0 }]);
+  });
+
+  test("uses a compact, fixed footprint in stacked mode", () => {
+    const small = clusterLayout(4, "stacked");
+    const large = clusterLayout(80, "stacked");
+
+    expect(small.visibleCount).toBe(MAX_STACKED_AVATARS);
+    expect(large.visibleCount).toBe(MAX_STACKED_AVATARS);
+    expect(large.positions).toEqual(small.positions);
+    expect(large.hiddenCount).toBe(80 - MAX_STACKED_AVATARS);
+    expect(large.badge).toBe("77");
+    for (const position of large.positions) {
+      expect(Math.abs(position.x)).toBeLessThanOrEqual(10);
+      expect(Math.abs(position.y)).toBeLessThanOrEqual(10);
+    }
+  });
+});
+
+describe("clusterDisplayMode", () => {
+  test("uses the ring when zoomed in", () => {
+    expect(clusterDisplayMode(14)).toBe("ring");
+    expect(clusterDisplayMode(STACK_ZOOM)).toBe("ring");
+  });
+
+  test("uses stacked icons in the middle zoom range", () => {
+    expect(clusterDisplayMode(STACK_ZOOM - 0.1)).toBe("stacked");
+    expect(clusterDisplayMode(HEATMAP_ZOOM)).toBe("stacked");
+  });
+
+  test("uses a heatmap when zoomed far out", () => {
+    expect(clusterDisplayMode(HEATMAP_ZOOM - 0.1)).toBe("heatmap");
+    expect(clusterDisplayMode(5)).toBe("heatmap");
+  });
+
+  test("falls back to the ring when the zoom is unknown", () => {
+    expect(clusterDisplayMode(undefined)).toBe("ring");
+    expect(clusterDisplayMode(Number.NaN)).toBe("ring");
+  });
+});
+
+describe("relationshipRank", () => {
+  const sets = {
+    palIds: new Set(["pal"]),
+    incomingIds: new Set(["incoming"]),
+    outgoingIds: new Set(["outgoing"]),
+  };
+
+  test("orders pals before requests and non-pals", () => {
+    expect(relationshipRank("pal", sets)).toBe(RELATION_RANK.pal);
+    expect(relationshipRank("incoming", sets)).toBe(RELATION_RANK.incoming);
+    expect(relationshipRank("outgoing", sets)).toBe(RELATION_RANK.outgoing);
+    expect(relationshipRank("stranger", sets)).toBe(RELATION_RANK.none);
+  });
+
+  test("gives pals priority over any pending request", () => {
+    expect(
+      relationshipRank("pal", {
+        ...sets,
+        incomingIds: new Set(["pal"]),
+        outgoingIds: new Set(["pal"]),
+      })
+    ).toBe(RELATION_RANK.pal);
+  });
+
+  test("treats missing sets as having no relationships", () => {
+    expect(relationshipRank("anyone")).toBe(RELATION_RANK.none);
   });
 });
